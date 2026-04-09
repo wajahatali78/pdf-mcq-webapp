@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="theme-color" content="#0f0e0d"/>
+  <title>QuizPDF — MCQ Test App</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ── UPLOAD SCREEN ─────────────────────────────────────────── -->
+  <section id="screen-upload" class="screen active">
+    <div class="brand">
+      <span class="brand-icon">⬡</span>
+      <span class="brand-name">QuizPDF</span>
+    </div>
+    <div class="upload-hero">
+      <h1>Turn any PDF<br><em>into a quiz.</em></h1>
+      <p class="subtitle">Drop a PDF with multiple-choice questions and we'll extract, preview, and test you — right in your browser.</p>
+
+      <div class="upload-zone" id="upload-zone">
+        <div class="upload-inner">
+          <div class="upload-icon">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+              <path d="M20 6v20M12 14l8-8 8 8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6 30h28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="upload-label" id="upload-label">Drop your PDF here</p>
+          <p class="upload-sub" id="upload-sub">or click to browse</p>
+          <input type="file" id="pdf-input" accept=".pdf" />
+        </div>
+        <div class="upload-progress" id="upload-progress">
+          <div class="spinner"></div>
+          <p id="progress-text">Reading PDF…</p>
+        </div>
+      </div>
+
+      <div class="upload-tip">
+        <span>💡</span> Questions must follow format: numbered question + A) B) C) D) options
+      </div>
+    </div>
+
+    <div id="error-banner" class="error-banner hidden">
+      <span class="error-icon">⚠</span>
+      <span id="error-msg">No MCQs found in this PDF.</span>
+      <button class="error-close" onclick="hideError()">✕</button>
+    </div>
+
+    <!-- Stored session -->
+    <div id="stored-session" class="stored-session hidden">
+      <p>You have a saved quiz (<span id="stored-count">0</span> questions)</p>
+      <div class="stored-actions">
+        <button class="btn btn-ghost" onclick="loadStored()">Resume</button>
+        <button class="btn btn-ghost btn-danger" onclick="clearStored()">Clear</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ── PREVIEW SCREEN ─────────────────────────────────────────── -->
+  <section id="screen-preview" class="screen">
+    <header class="app-header">
+      <button class="back-btn" onclick="goTo('upload')">← Back</button>
+      <h2 class="header-title">Preview &amp; Edit</h2>
+      <button class="btn btn-primary" onclick="startQuiz()">Start Quiz →</button>
+    </header>
+
+    <div class="preview-meta">
+      <span id="preview-count" class="badge">0 questions</span>
+      <span class="preview-hint">Click any field to edit</span>
+    </div>
+
+    <div id="questions-list" class="questions-list"></div>
+
+    <div class="preview-footer">
+      <button class="btn btn-primary btn-wide" onclick="startQuiz()">Start Quiz →</button>
+    </div>
+  </section>
+
+
+  <!-- ── QUIZ SCREEN ─────────────────────────────────────────── -->
+  <section id="screen-quiz" class="screen">
+    <header class="quiz-header">
+      <button class="back-btn" onclick="confirmExit()">✕</button>
+      <div class="quiz-progress-bar">
+        <div id="quiz-progress-fill" class="quiz-progress-fill"></div>
+      </div>
+      <span id="quiz-counter" class="quiz-counter">1/10</span>
+    </header>
+
+    <div class="quiz-body">
+      <p class="question-number" id="quiz-q-number">Question 1</p>
+      <h2 class="question-text" id="quiz-q-text"></h2>
+
+      <div class="options-grid" id="options-grid"></div>
+
+      <button class="btn btn-primary btn-wide" id="next-btn" onclick="nextQuestion()" disabled>
+        Next Question
+      </button>
+    </div>
+  </section>
+
+
+  <!-- ── RESULT SCREEN ─────────────────────────────────────────── -->
+  <section id="screen-result" class="screen">
+    <div class="result-hero">
+      <div class="result-ring">
+        <svg class="ring-svg" viewBox="0 0 120 120">
+          <circle class="ring-bg" cx="60" cy="60" r="50"/>
+          <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="50"
+            stroke-dasharray="314" stroke-dashoffset="314"/>
+        </svg>
+        <div class="ring-center">
+          <span id="result-percent" class="result-percent">0%</span>
+        </div>
+      </div>
+
+      <h2 id="result-heading" class="result-heading">Quiz Complete!</h2>
+      <p id="result-sub" class="result-sub">You scored <strong id="result-score"></strong></p>
+    </div>
+
+    <div id="result-breakdown" class="result-breakdown"></div>
+
+    <div class="result-actions">
+      <button class="btn btn-ghost" onclick="retakeQuiz()">↺ Retake</button>
+      <button class="btn btn-primary" onclick="goTo('upload')">New Quiz</button>
+    </div>
+  </section>
+
+
+  <!-- ── CONFIRM EXIT DIALOG ─────────────────────────────────────── -->
+  <div id="dialog-overlay" class="dialog-overlay hidden" onclick="closeDialog()">
+    <div class="dialog" onclick="event.stopPropagation()">
+      <h3>Exit quiz?</h3>
+      <p>Your progress will be lost.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" onclick="closeDialog()">Keep going</button>
+        <button class="btn btn-danger" onclick="exitQuiz()">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- pdf.js via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
